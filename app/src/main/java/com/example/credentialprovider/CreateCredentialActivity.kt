@@ -175,13 +175,11 @@ class CreateCredentialActivity : AppCompatActivity() {
             val clientDataJSON = buildClientDataJSON(effectiveOrigin, requestJson)
             Log.d(TAG, "clientDataJSON=$clientDataJSON")
             val computedHash = MessageDigest.getInstance("SHA-256").digest(clientDataJSON.toByteArray())
-            val effectiveClientDataHash = clientDataHash ?: computedHash
             Log.d(TAG, "clientDataHash source=${if (clientDataHash != null) "provided" else "computed"} match=${clientDataHash?.contentEquals(computedHash) ?: "n/a"}")
 
             val responseJson = buildAttestationResponse(
                 credentialId = credentialId,
                 credentialPublicKey = coseKey,
-                clientDataHash = effectiveClientDataHash,
                 clientDataJSON = clientDataJSON,
                 rpId = rpId,
                 publicKeyDer = publicKeyDer
@@ -260,12 +258,11 @@ class CreateCredentialActivity : AppCompatActivity() {
     private fun buildAttestationResponse(
         credentialId: ByteArray,
         credentialPublicKey: ByteArray,
-        clientDataHash: ByteArray,
         clientDataJSON: String,
         rpId: String,
         publicKeyDer: ByteArray?
     ): String {
-        val authenticatorData = buildAuthenticatorData(credentialId, credentialPublicKey, clientDataHash, rpId)
+        val authenticatorData = buildAuthenticatorData(credentialId, credentialPublicKey, rpId)
         Log.d(TAG, "authenticatorData size=${authenticatorData.size}")
         val attestationObject = buildAttestationObject(authenticatorData)
         Log.d(TAG, "attestationObject size=${attestationObject.size}")
@@ -293,7 +290,6 @@ class CreateCredentialActivity : AppCompatActivity() {
     private fun buildAuthenticatorData(
         credentialId: ByteArray,
         credentialPublicKey: ByteArray,
-        clientDataHash: ByteArray,
         rpId: String
     ): ByteArray {
         val rpIdHash = MessageDigest.getInstance("SHA-256").digest(rpId.toByteArray())
@@ -341,15 +337,6 @@ class CreateCredentialActivity : AppCompatActivity() {
         return header + data
     }
 
-    private fun appInfoToOrigin(info: CallingAppInfo?): String {
-        if (info == null) return "android:apk-key-hash:"
-        val cert = info.signingInfo.apkContentsSigners[0].toByteArray()
-        val md = MessageDigest.getInstance("SHA-256")
-        val certHash = md.digest(cert)
-        val origin = "android:apk-key-hash:${base64Encode(certHash)}"
-        Log.d(TAG, "appInfoToOrigin pkg=${info.packageName} origin=$origin")
-        return origin
-    }
 
     private fun base64Encode(data: ByteArray): String {
         return Base64.encodeToString(data, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)

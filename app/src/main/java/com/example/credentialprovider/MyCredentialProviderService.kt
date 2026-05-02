@@ -180,13 +180,11 @@ class MyCredentialProviderService : CredentialProviderService() {
         val passkeys = CredentialsRepo.getPasskeys(packageName)
         Log.d(TAG, "populatePasskeyData package=$packageName passkeys=${passkeys.size}")
         for (passkey in passkeys) {
-            val data = android.os.Bundle()
-            data.putString("credId", passkey.credentialId)
             entries.add(
                 PublicKeyCredentialEntry(
                     context = applicationContext,
                     username = passkey.username,
-                    pendingIntent = createGetPendingIntent(GET_PASSKEY_INTENT_ACTION, data),
+                    pendingIntent = createGetPendingIntent(GET_PASSKEY_INTENT_ACTION, passkey.credentialId),
                     beginGetPublicKeyCredentialOption = option,
                     displayName = passkey.displayName
                 )
@@ -217,25 +215,13 @@ class MyCredentialProviderService : CredentialProviderService() {
         )
     }
 
-    private fun createGetPendingIntent(action: String, username: String): PendingIntent {
+    private fun createGetPendingIntent(action: String, extraValue: String): PendingIntent {
         val intent = Intent(applicationContext, GetCredentialActivity::class.java)
         intent.action = action
-        intent.putExtra("username", username)
+        intent.putExtra("extra_value", extraValue)
         return PendingIntent.getActivity(
             applicationContext,
-            username.hashCode(),
-            intent,
-            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-    }
-
-    private fun createGetPendingIntent(action: String, extras: Bundle): PendingIntent {
-        val intent = Intent(applicationContext, GetCredentialActivity::class.java)
-        intent.action = action
-        intent.putExtra(CredentialsRepo.EXTRA_CREDENTIAL_DATA, extras)
-        return PendingIntent.getActivity(
-            applicationContext,
-            action.hashCode(),
+            extraValue.hashCode(),
             intent,
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )

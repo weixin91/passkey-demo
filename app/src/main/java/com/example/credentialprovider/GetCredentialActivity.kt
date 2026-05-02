@@ -16,7 +16,6 @@ import androidx.credentials.PasswordCredential
 import androidx.credentials.PublicKeyCredential
 import androidx.credentials.GetPasswordOption
 import androidx.credentials.GetPublicKeyCredentialOption
-import androidx.credentials.provider.CallingAppInfo
 import androidx.credentials.provider.PendingIntentHandler
 import org.json.JSONObject
 import java.security.KeyStore
@@ -62,7 +61,7 @@ class GetCredentialActivity : AppCompatActivity() {
         getRequest: androidx.credentials.provider.ProviderGetCredentialRequest,
         option: GetPasswordOption
     ) {
-        val username = intent.getStringExtra("username") ?: option.allowedUserIds.firstOrNull() ?: ""
+        val username = intent.getStringExtra("extra_value") ?: option.allowedUserIds.firstOrNull() ?: ""
         val packageName = getRequest.callingAppInfo?.packageName ?: ""
         val passwords = CredentialsRepo.getPasswords(packageName)
         val passwordEntry = passwords.find { it.username == username }
@@ -87,8 +86,7 @@ class GetCredentialActivity : AppCompatActivity() {
         getRequest: androidx.credentials.provider.ProviderGetCredentialRequest,
         option: GetPublicKeyCredentialOption
     ) {
-        val requestInfo = intent.getBundleExtra(CredentialsRepo.EXTRA_CREDENTIAL_DATA)
-        val credIdEnc = requestInfo?.getString("credId") ?: ""
+        val credIdEnc = intent.getStringExtra("extra_value") ?: ""
         Log.d(TAG, "handlePasskeySelection credIdEnc=$credIdEnc")
 
         val passkey = CredentialsRepo.getPasskeyByCredId(credIdEnc)
@@ -145,8 +143,6 @@ class GetCredentialActivity : AppCompatActivity() {
     ) {
         try {
             val credId = base64Decode(credIdEnc)
-            val packageName = getRequest.callingAppInfo?.packageName ?: ""
-
             // For browser-based WebAuthn requests, origin must be the RP's HTTPS origin
             val request = JSONObject(option.requestJson)
             val rpId = request.optString("rpId", passkey.rpId)
@@ -214,13 +210,6 @@ class GetCredentialActivity : AppCompatActivity() {
         return rpIdHash + flags + signCount
     }
 
-    private fun appInfoToOrigin(info: CallingAppInfo?): String {
-        if (info == null) return "android:apk-key-hash:"
-        val cert = info.signingInfo.apkContentsSigners[0].toByteArray()
-        val md = MessageDigest.getInstance("SHA-256")
-        val certHash = md.digest(cert)
-        return "android:apk-key-hash:${base64Encode(certHash)}"
-    }
 
     private fun base64Decode(str: String): ByteArray {
         return Base64.decode(str, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
