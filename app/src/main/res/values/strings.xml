@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">CredentialProvider</string>
+    <string name="title_create_passkey">Create Passkey</string>
+    <string name="title_use_passkey">Use Passkey</string>
+    <string name="msg_authenticate_to_continue">Authenticate to continue</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+</resources>
